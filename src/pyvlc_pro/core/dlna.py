@@ -44,7 +44,7 @@ def checked(url: str, host: str) -> str:
     return url
 
 
-def lan_addresses():
+def lan_interfaces():
     flags = QNetworkInterface.InterfaceFlag
     for interface in QNetworkInterface.allInterfaces():
         if interface.type() not in (
@@ -59,7 +59,18 @@ def lan_addresses():
             continue
         for entry in interface.addressEntries():
             if entry.ip().protocol() == QAbstractSocket.IPv4Protocol:
-                yield entry.ip().toString()
+                yield interface.name(), entry.ip().toString()
+
+
+def lan_addresses():
+    for _, address in lan_interfaces():
+        yield address
+
+
+def multicast_interface():
+    """Avoid routing VLC discovery over a VPN on single-LAN Macs."""
+    names = {name for name, _ in lan_interfaces() if name}
+    return next(iter(names)) if len(names) == 1 else None
 
 
 def locations() -> set[str]:

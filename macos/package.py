@@ -100,7 +100,7 @@ for installed in sorted((vlc / "plugins").glob("lib*_plugin.dylib")):
         "libadaptive_plugin.dylib", "librtp_plugin.dylib",
         "libstream_out_rtp_plugin.dylib",
     }
-    if installed.name == "libavcodec_plugin.dylib" and "--experimental-avcodec" not in sys.argv[3:]:
+    if installed.name == "libavcodec_plugin.dylib" and "--vendor-avcodec" in sys.argv[3:]:
         local = False
     origins[installed.name] = "source" if local else "VLC.app"
     shutil.copyfile(built if local else installed, plugins / installed.name)

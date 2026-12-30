@@ -7,6 +7,7 @@ from pathlib import Path
 import subprocess
 import tarfile
 import tempfile
+import sys
 
 root = Path(__file__).resolve().parents[1]
 name = "vlc-3.0.24.tar.xz"
@@ -63,4 +64,5 @@ subprocess.run(["make", "-C", "modules", "libdav1d_plugin.la",
 for plugin in ("avcodec", "swscale", "dav1d"):
     if not (source / "modules/.libs" / f"lib{plugin}_plugin.dylib").is_file():
         raise SystemExit(f"Missing source-built {plugin}")
+subprocess.run([sys.executable, root / "macos/build_scale.py", source], check=True)
 print(source)

@@ -4,6 +4,17 @@ import pytest
 from pyvlc_pro.core.catalog import catalog
 
 
+def test_multicast_interface(monkeypatch):
+    interfaces = []
+    monkeypatch.setattr(dlna, "lan_interfaces", lambda: iter(interfaces))
+    assert dlna.multicast_interface() is None
+    interfaces.extend([("en4", "10.0.0.1"), ("en4", "10.0.0.2")])
+    assert dlna.multicast_interface() == "en4"
+    assert list(dlna.lan_addresses()) == ["10.0.0.1", "10.0.0.2"]
+    interfaces.append(("en5", "10.0.1.1"))
+    assert dlna.multicast_interface() is None
+
+
 def test_series_order_and_search():
     entries = [
         dlna.Entry(name, str(i), f"http://nas/{i}")

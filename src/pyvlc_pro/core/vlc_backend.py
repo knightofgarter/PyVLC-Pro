@@ -34,6 +34,11 @@ class VlcBackend(QObject):
             # Software frame threads can outlive VLC's picture pool on stop.
             # Use FFmpeg's own buffers; VideoToolbox keeps its hardware path.
             options.append("--no-avcodec-dr")
+            from .dlna import multicast_interface
+
+            interface = multicast_interface()
+            if interface:
+                options.append(f"--miface={interface}")
         if parent.settings.integer("sound/normalize", 0) == 1:
             options.append("--audio-filter=normvol")
         self.instance = vlc.Instance(*options)

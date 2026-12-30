@@ -18,8 +18,14 @@
 
    Вернитесь в корень проекта и подготовьте runtime и licenses по инструкции ниже.
 3. `python macos/freeze.py` выводит путь к новой папке сборки.
-4. Установите Meson и Ninja, положите dav1d-1.5.4.tar.xz из манифеста в build/license-sources/verified.
+4. Установите Meson и Ninja, положите dav1d-1.5.4.tar.xz и ffmpeg-7.1.1.tar.xz из манифеста в build/license-sources/verified.
    Запустите `python macos/build_vlc.py`. Последняя строка — путь VLC_BUILD к дереву сборки. Сохраните его до завершения упаковки.
+   Установите CMake 3.31.6. Для MKV, звука и UPnP поместите архивы utfcpp,
+   ebml, matroska, ogg, opus, flac, vorbis и upnp из манифеста в
+   build/license-sources/verified. В свежем дереве сборки выполните
+   `python macos/build_media.py VLC_BUILD mkv audio upnp`. Патчи UPnP
+   берутся из contrib/src/upnp дерева VLC. При смене параметров сборки
+   начните со свежего дерева VLC, чтобы исключить повторное использование старых объектов.
    `PYTHONPATH=build/target14/qt python macos/package.py ПАПКА VLC_BUILD` добавляет библиотеки, значок, каталог
    `Contents/Resources/Legal` и локальную подпись. Отчёт `native.json` проверяет минимальную версию arm64 и наличие обязательных зависимостей, но не доступность API на Sonoma.
 5. `python macos/dmg.py ПАПКА` создаёт образ и проверяет его. Ранее
@@ -53,9 +59,10 @@ PySide 6.9.3 (LGPLv3), OpenSSL 3.0.15 и FFmpeg 7.1.1 (LGPL 2.1).
 Список vlc-contrib-candidates.json не подтверждает статическую линковку.
 До сверки зависимостей готовых модулей этот гибридный образ не публикуйте.
 
-Для проверки нового avcodec добавьте `--experimental-avcodec` после VLC_BUILD
-при упаковке. По умолчанию остаётся avcodec из VLC.app.
-Собранные плагины avcodec (включая avformat) и swscale используют статические библиотеки
+Для сравнения с avcodec из VLC.app добавьте `--vendor-avcodec` после VLC_BUILD
+при упаковке. Завершающий шаг build_vlc.py пересобирает swscale с FFmpeg 7.1.1
+для снижения пикового расхода памяти. Это не подтверждает происхождение бинарных файлов Qt.
+Плагин avcodec (включая avformat) использует статические библиотеки
 FFmpeg 8.1.2 из шага 2. Эта конфигурация ограничивает кодирование и сетевые
 протоколы FFmpeg. Не считать её эквивалентной VLC.app без проверки потоков.
 Для AV1 используется dav1d 1.5.4. В Legal/qt-inventory.json перечислены

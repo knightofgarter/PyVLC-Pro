@@ -4,6 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import subprocess
 import resource
+import os
 from PySide6.QtCore import QSettings, QTimer
 from PySide6.QtGui import QImage
 from pyvlc_pro.app.main.main import (
@@ -12,6 +13,14 @@ from pyvlc_pro.app.main.main import (
     Remote,
     configure_application,
 )
+
+
+def current_mib():
+    # ru_maxrss never falls after a fullscreen transition.
+    rss = subprocess.check_output(
+        ["/bin/ps", "-o", "rss=", "-p", str(os.getpid())], timeout=3
+    )
+    return round(int(rss) / 1024)
 
 
 def check(base):
@@ -105,6 +114,8 @@ def check(base):
                 print(
                     "PASS",
                     i,
+                    "current MiB",
+                    current_mib(),
                     "peak MiB",
                     round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1048576),
                     flush=True,
