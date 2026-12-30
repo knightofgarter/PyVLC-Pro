@@ -17,9 +17,15 @@
 
 Расширенные эффекты, главы и оформление ASS требуют libVLC 3. Резервный движок — Qt Multimedia. Для миниатюр локальных файлов нужен FFmpeg.
 
+## Установка на Mac
+
+[Релизы и установочные файлы](https://github.com/knightofgarter/PyVLC-Pro/releases) · [Первый запуск](docs/INSTALL.md)
+
+Автономная сборка предназначена для Apple Silicon (arm64), целевая версия — macOS 14+. Отдельно устанавливать Python, VLC или FFmpeg для DMG не нужно. Подпись локальная, без Developer ID и нотариального заверения Apple.
+
 ## Быстрый запуск из исходников
 
-Готовый автономный DMG пока не опубликован. Для локальной сборки приложения из исходников запустите `./Install.command` (Python 3.12, Xcode Command Line Tools, интернет). После подтверждения установщик скачает зависимости с PyPI. Приложение появится в `~/Applications`. Не удаляйте рабочее окружение в `~/Library/Application Support/PyVLC Pro/SourceBuilds`.
+Для локальной сборки приложения из исходников запустите `./Install.command` (Python 3.12, Xcode Command Line Tools, интернет). После подтверждения установщик скачает зависимости с PyPI. Приложение появится в `~/Applications`. Не удаляйте рабочее окружение в `~/Library/Application Support/PyVLC Pro/SourceBuilds`.
 
 Для запуска без сборки приложения:
 

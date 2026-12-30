@@ -42,8 +42,23 @@ def upstream_notices(dest):
                 path = Path(entry.name)
                 if not entry.isfile() or path.is_absolute() or ".." in path.parts:
                     continue
+                inline_notice = item.get("recipe") == "mysofa" and (
+                    path.name
+                    in {
+                        "kdtree.c",
+                        "kdtree.h",
+                        "arch.h",
+                        "stack_alloc.h",
+                        "speex_resampler.c",
+                        "speex_resampler.h",
+                    }
+                )
                 if not (
-                    path.name.upper().startswith(
+                    inline_notice
+                    or "LICENCE" in path.name.upper()
+                    or "LICENSE" in path.name.upper()
+                    or path.name in {"PATENTS", "PATENTS.md", "COPYRIGHT.txt"}
+                    or path.name.upper().startswith(
                         ("COPYING", "LICENSE", "NOTICE", "COPYRIGHT")
                     )
                     or "LICENSES" in path.parts
@@ -51,13 +66,19 @@ def upstream_notices(dest):
                     or path.name in ("qt_attribution.json", "AUTHORS", "THANKS")
                 ):
                     continue
-                if not path.name.startswith("COPYING.") and path.suffix.lower() not in (
-                    "",
-                    ".md",
-                    ".txt",
-                    ".lib",
-                    ".lgpl",
-                    ".json",
+                if (
+                    not inline_notice
+                    and not path.name.startswith("COPYING.")
+                    and path.suffix.lower()
+                    not in (
+                        "",
+                        ".md",
+                        ".txt",
+                        ".lib",
+                        ".lgpl",
+                        ".json",
+                        ".chromium",
+                    )
                 ):
                     continue
                 target = (
@@ -69,7 +90,10 @@ def upstream_notices(dest):
                     / Path(*path.parts[1:])
                 )
                 target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes(src.extractfile(entry).read())
+                data = src.extractfile(entry).read()
+                if inline_notice:
+                    target = target.with_suffix(target.suffix + ".txt")
+                target.write_bytes(data)
                 count += 1
         if not count:
             raise ValueError(f"No notices found in {name}")
@@ -179,7 +203,7 @@ def collect(contents, vlc, ffmpeg, origins):
         "vlc_plugins": sorted(
             f.name for f in (contents / "Frameworks/VLC/plugins").glob("*.dylib")
         ),
-        "status": "Internal build only; redistribution not cleared",
+        "status": "Inventory of build inputs; see the release source kit and notices",
         "selected_components": versions,
         "no_license_file_in_metadata": missing,
         "review_required": [
