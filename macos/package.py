@@ -6,6 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 from bundle_info import info
+from release_audit import audit, collect
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtGui import QImage, QPainter
 
@@ -77,6 +78,19 @@ binary = contents / "MacOS/PyVLC Pro"
 rpath = "@executable_path/../Frameworks/VLC/lib"
 if rpath not in subprocess.check_output(["otool", "-l", binary], text=True):
     run("install_name_tool", "-add_rpath", rpath, binary)
+if len(sys.argv) == 3:
+    replacement = Path(sys.argv[2]).resolve()
+    library = libs / f"libpython{sys.version_info.major}.{sys.version_info.minor}.dylib"
+    if (
+        replacement.name != library.name
+        or not library.is_file()
+        or library.is_symlink()
+    ):
+        raise SystemExit("Expected a matching CPython shared library")
+    shutil.copyfile(replacement, library)
+    run("install_name_tool", "-id", "@rpath/" + library.name, library)
+collect(contents, vlc, libs / "tools/ffmpeg")
 run("codesign", "--force", "--deep", "--sign", "-", app)
 run("codesign", "--verify", "--strict", "--deep", app)
+audit(app)
 print(app)
