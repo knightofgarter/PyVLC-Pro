@@ -39,7 +39,10 @@
 затем `pkgutil --expand-full python-3.12.8-macos11.pkg build/target14/runtime`.
 В build/target14/licenses нужны тексты лицензий Qt Base 6.9.3 (GPLv3, LGPLv3),
 PySide 6.9.3 (LGPLv3), OpenSSL 3.0.15 и FFmpeg 7.1.1 (LGPL 2.1).
-Архивы Qt 6.11.1 из старой сборки к этой версии не относятся.
+В `macos/upstream.json` перечислены архивы Qt/PySide 6.9.3 и кандидаты из рецептов VLC 3.0.24.
+Сохраните их в `build/license-sources/verified` под именем filename или последней частью URL.
+Сверяйте sha256 для Qt, VLC и FFmpeg, sha512 для архивов из contrib.
+Проверьте статусы missing в Legal/review.json. Совпадение хеша не доказывает состав бинарного плагина.
 VLC: отключены только плагины интерфейса macosx и osx_notifications, которым нужны
 Sparkle и Growl. Список vlc-contrib-candidates.json не подтверждает статическую линковку.
 

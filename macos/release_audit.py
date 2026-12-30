@@ -17,17 +17,16 @@ ROOT = Path(__file__).resolve().parents[1]
 def upstream_notices(dest):
     inventory = json.loads((ROOT / "macos/upstream.json").read_text())
     for item in inventory:
-        if "6.11.1" in item["url"] or "ffmpeg-7.1.3" in item["url"]:
-            continue
-        name = item["url"].split("/")[-1]
+        name = item.get("filename") or item["url"].split("/")[-1]
         archive = ROOT / "build/license-sources/verified" / name
         if not archive.exists():
             item["status"] = "missing"
             continue
-        if hashlib.sha256(archive.read_bytes()).hexdigest() != item["sha256"]:
+        algorithm = "sha512" if "sha512" in item else "sha256"
+        if hashlib.new(algorithm, archive.read_bytes()).hexdigest() != item[algorithm]:
             raise ValueError(f"Unexpected source digest: {name}")
         count = 0
-        with tarfile.open(archive, "r|xz") as src:
+        with tarfile.open(archive, "r|*") as src:
             for entry in src:
                 path = Path(entry.name)
                 if not entry.isfile() or path.is_absolute() or ".." in path.parts:
@@ -45,18 +44,21 @@ def upstream_notices(dest):
                     ".md",
                     ".txt",
                     ".lib",
+                    ".lgpl",
                     ".json",
                 ):
                     continue
                 target = (
                     dest
                     / "Upstream"
-                    / name.removesuffix(".tar.xz")
+                    / name.removesuffix(".tar.xz").removesuffix(".tar.gz")
                     / Path(*path.parts[1:])
                 )
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(src.extractfile(entry).read())
                 count += 1
+        if not count:
+            raise ValueError(f"No notices found in {name}")
         item.update(
             status="source archive only; binary match not certified", notices=count
         )
