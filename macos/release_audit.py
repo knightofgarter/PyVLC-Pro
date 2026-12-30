@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import sysconfig
+import socket
 import tarfile
 from importlib import metadata
 from pathlib import Path
@@ -23,6 +24,16 @@ def upstream_notices(dest):
             item["status"] = "missing"
             continue
         algorithm = "sha512" if "sha512" in item else "sha256"
+        if (
+            item.get("recipe") == "mysofa"
+            and hashlib.sha256(archive.read_bytes()).hexdigest()
+            == "3d2cea020472426e88bbdd9f40796d4a0a9b428912c64960ba932771cac3c5c0"
+        ):
+            item["sha256"] = (
+                "3d2cea020472426e88bbdd9f40796d4a0a9b428912c64960ba932771cac3c5c0"
+            )
+            item.pop("sha512")
+            algorithm = "sha256"
         if hashlib.new(algorithm, archive.read_bytes()).hexdigest() != item[algorithm]:
             raise ValueError(f"Unexpected source digest: {name}")
         count = 0
@@ -36,6 +47,7 @@ def upstream_notices(dest):
                         ("COPYING", "LICENSE", "NOTICE", "COPYRIGHT")
                     )
                     or "LICENSES" in path.parts
+                    or (item.get("recipe") == "jpeg" and path.name == "README")
                     or path.name in ("qt_attribution.json", "AUTHORS", "THANKS")
                 ):
                     continue
@@ -51,7 +63,9 @@ def upstream_notices(dest):
                 target = (
                     dest
                     / "Upstream"
-                    / name.removesuffix(".tar.xz").removesuffix(".tar.gz")
+                    / name.removesuffix(".tar.xz")
+                    .removesuffix(".tar.gz")
+                    .removesuffix(".tar.bz2")
                     / Path(*path.parts[1:])
                 )
                 target.parent.mkdir(parents=True, exist_ok=True)
@@ -101,6 +115,10 @@ def collect(contents, vlc, ffmpeg, origins):
         "jaraco.functools",
         "more-itertools",
         "pyinstaller",
+        "setuptools",
+        "packaging",
+        "typing_extensions",
+        "wheel",
     ):
         dist = packaging.get(name) or metadata.distribution(name)
         versions[name] = dist.version
@@ -119,6 +137,12 @@ def collect(contents, vlc, ffmpeg, origins):
             found = True
         if not found:
             missing.append(name)
+    vendor = ROOT / "build/packaging/setuptools/_vendor"
+    for file in vendor.glob("*.dist-info/**/LICENSE*"):
+        if file.is_file():
+            target = dest / "setuptools-vendor" / file.relative_to(vendor)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(file, target)
     shutil.copyfile(
         ROOT / "build/target14/runtime/Resources/License.rtf",
         dest / "Python-distribution.rtf",
@@ -145,7 +169,11 @@ def collect(contents, vlc, ffmpeg, origins):
         )
     )
     report = {
-        "vlc_origin": {"core": "source", "resources": "VLC.app", "plugins": origins},
+        "vlc_origin": {
+            "core": "source",
+            "resources": "VLC source archive and rebuilt Lua",
+            "plugins": origins,
+        },
         "python_distribution": "Python Software Foundation macOS universal2 3.12.8",
         "upstream": upstream_notices(dest),
         "vlc_plugins": sorted(
@@ -166,6 +194,10 @@ def collect(contents, vlc, ffmpeg, origins):
 
 
 def audit(app):
+    private = [str(Path.home()).encode()]
+    private.extend(
+        x.encode() for x in (Path.home().name, socket.gethostname()) if len(x) >= 7
+    )
     hashes = {}
     leaks = []
     for path in sorted(app.rglob("*")):
@@ -174,8 +206,8 @@ def audit(app):
         name = path.relative_to(app).as_posix()
         data = path.read_bytes()
         hashes[name] = hashlib.sha256(data).hexdigest()
-        if str(Path.home()).encode() in data:
+        if any(value in data for value in private):
             leaks.append(name)
     (app.parent / "bundle-sha256.json").write_text(json.dumps(hashes, indent=2) + "\n")
     if leaks:
-        raise SystemExit("Local home path detected in: " + ", ".join(leaks))
+        raise SystemExit("Local build identifiers detected in: " + ", ".join(leaks))

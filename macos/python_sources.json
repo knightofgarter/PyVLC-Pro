@@ -1,0 +1,15 @@
+{
+  "jaraco.classes-3.4.0.tar.gz": "47a024b51d0239c0dd8c8540c6c7f484be3b8fcf0b2d85c13825780d3b3f3acd",
+  "keyring-25.7.0.tar.gz": "fe01bd85eb3f8fb3dd0405defdeac9a5b4f6f0439edbb3149577f244a2e8245b",
+  "defusedxml-0.7.1.tar.gz": "1bb3032db185915b62d7c6209c5a8792be6a32ab2fedacc84e01b52c51aa3e69",
+  "python_vlc-3.0.21203.tar.gz": "52d0544b276b11e58b6c0b748c3e0518f94f74b1b4cd328c83a59eacabead1ec",
+  "pysubs2-1.9.1.tar.gz": "7c2956780d50e543d261f57417bed067249272e939da10dbd449a2446b9993af",
+  "jaraco_context-6.1.2.tar.gz": "f1a6c9d391e661cc5b8d39861ff077a7dc24dc23833ccee564b234b81c82dfe3",
+  "jaraco_functools-4.6.0.tar.gz": "880c577ec9720b3a052d5bc611fb9f2269b3d87902ef42440df443b88e443280",
+  "more_itertools-11.2.1.tar.gz": "cbf08fd0af284dc69718b9b76a8e6203df624d70209ea511e4219d350c856f63",
+  "wheel-0.47.0.tar.gz": "cc72bd1009ba0cf63922e28f94d9d83b920aa2bb28f798a31d0691b02fa3c9b3",
+  "setuptools-84.2.1.tar.gz": "3ff8b3b5492a0aa66960f4419365a86b84e013070d4313e4d4a6894f5d64d6bc",
+  "pyinstaller-6.22.3.tar.gz": "05eb2f5615503e72939a7224d68b4aff572c6b0438ee4a17d0a4b481f399362d",
+  "typing_extensions-4.16.0.tar.gz": "dc983d19a509c94dba722ee6abd33940f7c05a89e243c47e907eb4db6f1a43e5",
+  "packaging-26.4.tar.gz": "c4b671c41ddb9bf26e543c37723610d28fb6bf7affc4da17cf048d419d2c062a"
+}

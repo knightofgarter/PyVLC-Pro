@@ -1,0 +1,4 @@
+Name: zlib
+Description: System zlib from Apple SDK
+Version: 1.2.12
+Libs: -lz

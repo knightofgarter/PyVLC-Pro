@@ -96,19 +96,43 @@ for installed in sorted((vlc / "plugins").glob("lib*_plugin.dylib")):
         continue
     built = source_build / "modules/.libs" / installed.name
     # The minimal build lacks optional crypto support for these modules.
-    local = built.is_file() and installed.name not in {
-        "libadaptive_plugin.dylib", "librtp_plugin.dylib",
-        "libstream_out_rtp_plugin.dylib",
-    }
-    if installed.name == "libavcodec_plugin.dylib" and "--vendor-avcodec" in sys.argv[3:]:
+    local = built.is_file() and (
+        (source_build / "streams-built").is_file()
+        or installed.name
+        not in {
+            "libadaptive_plugin.dylib",
+            "librtp_plugin.dylib",
+            "libstream_out_rtp_plugin.dylib",
+        }
+    )
+    if (
+        installed.name == "libavcodec_plugin.dylib"
+        and "--vendor-avcodec" in sys.argv[3:]
+    ):
         local = False
     origins[installed.name] = "source" if local else "VLC.app"
     shutil.copyfile(built if local else installed, plugins / installed.name)
 if not origins or "source" not in origins.values():
     raise SystemExit("Missing source-built plugins")
-shutil.copytree(
-    vlc / "share", resources / "VLCShare", symlinks=True, dirs_exist_ok=True
-)
+if "--require-source" in sys.argv[3:] and (
+    len(origins) != 330 or set(origins.values()) != {"source"}
+):
+    raise SystemExit("Incomplete VLC source build")
+share = resources / "VLCShare"
+luac = source_build.parent / "media-deps/lua-5.1.5/src/luac"
+for item in (vlc / "share").rglob("*"):
+    if not item.is_file():
+        continue
+    relative = item.relative_to(vlc / "share")
+    target = share / relative
+    target.parent.mkdir(parents=True, exist_ok=True)
+    original = source_build / "share" / relative
+    if item.suffix == ".luac":
+        run(luac, "-s", "-o", target, original.with_suffix(".lua"))
+    elif item.suffix == ".mo":
+        shutil.copyfile(source_build / "po" / (relative.parts[1] + ".gmo"), target)
+    else:
+        shutil.copyfile(original, target)
 ffmpeg = root / "build/target14/ffmpeg-8.1.2/ffmpeg"
 if not ffmpeg.is_file():
     raise SystemExit("Build the preview tool first; see docs/BUILD.md")

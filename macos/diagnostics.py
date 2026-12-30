@@ -114,6 +114,10 @@ def check(base):
                 print(
                     "PASS",
                     i,
+                    "screen",
+                    w.screen().size().toTuple(),
+                    "DPR",
+                    w.devicePixelRatioF(),
                     "current MiB",
                     current_mib(),
                     "peak MiB",

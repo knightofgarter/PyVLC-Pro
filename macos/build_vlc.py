@@ -24,6 +24,8 @@ print(source, flush=True)
 env = dict(
     os.environ,
     MACOSX_DEPLOYMENT_TARGET="14.0",
+    VLC_COMPILE_BY="PyVLC-Pro",
+    VLC_COMPILE_HOST="build.invalid",
     PKG_CONFIG_LIBDIR="/nonexistent",
     lt_cv_sys_max_cmd_len="131072",
 )

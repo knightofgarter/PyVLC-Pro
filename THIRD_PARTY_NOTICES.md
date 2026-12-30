@@ -1,5 +1,9 @@
 # Сторонние компоненты
 
+This software is based in part on the work of the Independent JPEG Group.
+
+Code from FAAD2 is copyright (c) Nero AG, www.nero.com
+
 Лицензия [GPL-3.0-or-later](LICENSE) применяется к собственному коду проекта.
 Логотип TMDB в `src/pyvlc_pro/ui/tmdb.svg` принадлежит TMDB, не входит в лицензию
 на код и используется для атрибуции сервиса.
