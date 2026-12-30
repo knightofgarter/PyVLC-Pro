@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 from bundle_info import info
 from release_audit import audit, collect
+from qt_inventory import inventory
 from check_native import check
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtGui import QImage, QPainter
@@ -99,6 +100,8 @@ for installed in sorted((vlc / "plugins").glob("lib*_plugin.dylib")):
         "libadaptive_plugin.dylib", "librtp_plugin.dylib",
         "libstream_out_rtp_plugin.dylib",
     }
+    if installed.name == "libavcodec_plugin.dylib" and "--experimental-avcodec" not in sys.argv[3:]:
+        local = False
     origins[installed.name] = "source" if local else "VLC.app"
     shutil.copyfile(built if local else installed, plugins / installed.name)
 if not origins or "source" not in origins.values():
@@ -152,6 +155,7 @@ if (libs / "liblzma.5.dylib").is_file():
     if (resources / "liblzma.5.dylib").is_symlink():
         shutil.move(resources / "liblzma.5.dylib", stage / "unused-lzma-link")
 collect(contents, vlc, libs / "tools/ffmpeg", origins)
+inventory(contents, resources / "Legal")
 run("codesign", "--force", "--deep", "--sign", "-", app)
 run("codesign", "--verify", "--strict", "--deep", app)
 audit(app)
