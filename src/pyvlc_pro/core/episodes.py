@@ -13,7 +13,8 @@ NUMBER = re.compile(
 
 
 def episode(title: str) -> tuple[str, int, int] | None:
-    match = NUMBER.search(Path(title).stem)
+    # DLNA titles often have no file extension (e.g. "Show.S01E02").
+    match = NUMBER.search(title)
     if not match:
         return None
     name = re.sub(r"[\W_]+", " ", title[: match.start()].casefold()).strip()

@@ -273,9 +273,12 @@ class PlaybackEngine(QObject):
             if index is not None:
                 self.play_index(index)
             return
+        self._next_episode(generation, item, manual=False)
+
+    def _next_episode(self, generation, item, *, manual):
         target = (
             None
-            if self.queue.ordered or self.repeat == "all"
+            if self.queue.ordered or (self.repeat == "all" and not manual)
             else successor(item.title)
         )
         if target:
@@ -289,10 +292,22 @@ class PlaybackEngine(QObject):
                     return
             if not item.is_url:
                 task = Lookup(Path(item.source), generation)
-                task.result.ready.connect(self._found)
+                task.result.ready.connect(self._manual_found if manual else self._found)
                 QThreadPool.globalInstance().start(task)
                 return
-        self._found(generation, None)
+        if manual:
+            self._manual_found(generation, None)
+        else:
+            self._found(generation, None)
+
+    @Slot(int, object)
+    def _manual_found(self, generation, item):
+        if generation != self._generation:
+            return
+        if item and not self.queue.ordered:
+            self._play_found(item)
+        elif len(self.queue) > 1:
+            self._step(1)
 
     @Slot(int, object)
     def _found(self, generation: int, item: MediaItem | None) -> None:
@@ -302,12 +317,15 @@ class PlaybackEngine(QObject):
         ):
             return
         if item and not self.queue.ordered:
-            index, added = self.queue.add_item(item)
-            if added:
-                self.appended.emit(item.title)
-            self.play_index(index)
+            self._play_found(item)
         elif self.queue.current_index + 1 < len(self.queue) or self.repeat == "all":
-            self.advance(1)
+            self._step(1)
+
+    def _play_found(self, item):
+        index, added = self.queue.add_item(item)
+        if added:
+            self.appended.emit(item.title)
+        self.play_index(index)
 
     def play_index(self, index: int) -> None:
         if not 0 <= index < len(self.queue):
@@ -335,6 +353,19 @@ class PlaybackEngine(QObject):
             if index is not None:
                 self.play_index(index)
             return
+        if (
+            step == 1
+            and self._active
+            and self._active == self.queue.current
+            and not self.queue.ordered
+            and successor(self._active.title)
+        ):
+            self._generation += 1
+            self._next_episode(self._generation, self._active, manual=True)
+            return
+        self._step(step)
+
+    def _step(self, step):
         if self.queue:
             self.play_index((self.queue.current_index + step) % len(self.queue))
 

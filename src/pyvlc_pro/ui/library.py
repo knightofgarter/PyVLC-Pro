@@ -96,6 +96,7 @@ class Request(QRunnable):
 
 class Library(QDialog):
     play = Signal(str, str)
+    play_season = Signal(object, str)
     season_requested = Signal(object)
 
     def __init__(self, parent: QWidget) -> None:
@@ -559,6 +560,15 @@ class Library(QDialog):
                 return
             if item.url:
                 self.hide()
+                if self.groups and self.groups[-1].kind == "Сезон":
+                    entries = [
+                        c.item
+                        for c in self.groups[-1].children
+                        if c.item and c.item.url
+                    ]
+                    if len(entries) > 1:
+                        self.play_season.emit(entries, item.url)
+                        return
                 self.play.emit(item.url, item.title)
                 return
             self.path.append(item)

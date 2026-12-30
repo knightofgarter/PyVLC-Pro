@@ -176,6 +176,7 @@ class MainWindow(QMainWindow):
         self._restore_playlist()
         self._library = Library(self)
         self._library.play.connect(self._play_network)
+        self._library.play_season.connect(self._play_network_season)
         self._library.season_requested.connect(self.queue_actions.network_season)
         self.statusBar().showMessage(self._player.backend_warning or "Готово")
 
@@ -655,6 +656,14 @@ class MainWindow(QMainWindow):
         self._library.raise_()
         if not self._library.rows.count() and self._library.rows.isEnabled():
             self._library.search()
+
+    def _play_network_season(self, entries, url: str) -> None:
+        from pyvlc_pro.core.playlist import MediaItem
+
+        self._playlist.extend([MediaItem(e.url, e.title) for e in entries], group=True)
+        self._playlist_widget.clear()
+        self._playlist_widget.addItems([item.title for item in self._playlist])
+        self._player.play_index(self._playlist.sources.index(url))
 
     def _play_network(self, url: str, title: str) -> None:
         from pyvlc_pro.core.playlist import MediaItem

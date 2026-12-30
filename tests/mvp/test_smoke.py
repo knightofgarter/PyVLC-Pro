@@ -172,6 +172,31 @@ def test_library_filtered_playback():
     library.close()
 
 
+def test_synology_season_next(tmp_path, monkeypatch):
+    from pyvlc_pro.ui.library import Entry
+
+    app = QApplication.instance() or QApplication([])
+    QSettings.setDefaultFormat(QSettings.Format.IniFormat)
+    QSettings.setPath(
+        QSettings.Format.IniFormat, QSettings.Scope.UserScope, str(tmp_path)
+    )
+    window = MainWindow()
+    library = window._library
+    library.path = [Entry("NAS", "0")]
+    entries = [
+        Entry(f"Show S01E{i:02d}", str(i), f"http://nas/{i}/stream") for i in (3, 1, 2)
+    ]
+    library.receive(0, (entries, None), "")
+    monkeypatch.setattr(window._player, "play_index", window._playlist.select)
+    for row in (0, 0, 1):
+        library.rows.setCurrentRow(row)
+        library.activate()
+    assert window._playlist.current.title == "Show S01E02"
+    window._compact.next_button.click()
+    assert window._playlist.current.title == "Show S01E03"
+    window.close()
+
+
 def test_engine_remove_current(tmp_path):
     from PySide6.QtCore import QUrl
 

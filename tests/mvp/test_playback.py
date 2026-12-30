@@ -11,6 +11,9 @@ from pyvlc_pro.core.episodes import nearby
 
 
 def test_episodes(tmp_path):
+    from pyvlc_pro.core.episodes import successor
+
+    assert successor("Show.S01E02") == ("show", 1, 3)
     for name in [
         "MobLand 01x02 - release.mkv",
         "Other 01x02.mp4",
@@ -30,6 +33,24 @@ def wait_until(predicate):
         QTimer.singleShot(20, loop.quit)
         loop.exec()
     raise AssertionError("Playback timeout")
+
+
+def test_manual_next_in_mounted_folder(tmp_path, monkeypatch):
+    app = QApplication.instance() or QApplication([])
+    player = PlaybackEngine(
+        app, Settings(QSettings(str(tmp_path / "test.ini"), QSettings.Format.IniFormat))
+    )
+    first, second = [tmp_path / f"Show.S01E0{i}.mkv" for i in (1, 2)]
+    first.touch()
+    second.touch()
+    player.queue.add(str(first))
+    player._active = player.queue.current
+    played = []
+    monkeypatch.setattr(player, "play_index", played.append)
+    player.advance(1)
+    wait_until(lambda: played)
+    assert played == [1]
+    assert player.queue.current.source == str(second.resolve())
 
 
 def test_resume_and_finish(tmp_path):
