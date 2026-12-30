@@ -18,7 +18,8 @@
 
    Вернитесь в корень проекта и подготовьте runtime и licenses по инструкции ниже.
 3. `python macos/freeze.py` выводит путь к новой папке сборки.
-4. `PYTHONPATH=build/target14/qt python macos/package.py ПАПКА` добавляет библиотеки, значок, каталог
+4. Запустите `python macos/build_vlc.py`. Последняя строка — путь VLC_BUILD к дереву сборки. Сохраните его до завершения упаковки.
+   `PYTHONPATH=build/target14/qt python macos/package.py ПАПКА VLC_BUILD` добавляет библиотеки, значок, каталог
    `Contents/Resources/Legal` и локальную подпись. Отчёт `native.json` проверяет минимальную версию arm64 и наличие обязательных зависимостей, но не доступность API на Sonoma.
 5. `python macos/dmg.py ПАПКА` создаёт образ и проверяет его. Ранее
    собранные файлы этой версии нужно предварительно переместить.
@@ -43,8 +44,13 @@ PySide 6.9.3 (LGPLv3), OpenSSL 3.0.15 и FFmpeg 7.1.1 (LGPL 2.1).
 Сохраните их в `build/license-sources/verified` под именем filename или последней частью URL.
 Сверяйте sha256 для Qt, VLC и FFmpeg, sha512 для архивов из contrib.
 Проверьте статусы missing в Legal/review.json. Совпадение хеша не доказывает состав бинарного плагина.
-VLC: отключены только плагины интерфейса macosx и osx_notifications, которым нужны
-Sparkle и Growl. Список vlc-contrib-candidates.json не подтверждает статическую линковку.
+Ядро libVLC и базовые плагины собираются из архива 3.0.24. Для остальных
+плагинов и ресурсов используется VLC.app 3.0.24. Происхождение каждого
+плагина указано в vlc_origin в Legal/review.json. Для adaptive и RTP
+сохраняются готовые модули из-за отключённого libgcrypt в базовой сборке.
+Исключены QtPdf, macosx, osx_notifications и кодировщики x264, x26410b, x265.
+Список vlc-contrib-candidates.json не подтверждает статическую линковку.
+До сверки зависимостей готовых модулей этот гибридный образ не публикуйте.
 
 Перед релизом проверьте review.json в каталоге Legal, дополните лицензии
 PySide6, Shiboken, Qt и нативных зависимостей. Сверьте плагины и ресурсы

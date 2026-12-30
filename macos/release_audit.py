@@ -65,7 +65,7 @@ def upstream_notices(dest):
     return [item for item in inventory if "status" in item]
 
 
-def collect(contents, vlc, ffmpeg):
+def collect(contents, vlc, ffmpeg, origins):
     dest = contents / "Resources/Legal"
     dest.mkdir(parents=True)
     for name in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
@@ -145,6 +145,7 @@ def collect(contents, vlc, ffmpeg):
         )
     )
     report = {
+        "vlc_origin": {"core": "source", "resources": "VLC.app", "plugins": origins},
         "python_distribution": "Python Software Foundation macOS universal2 3.12.8",
         "upstream": upstream_notices(dest),
         "vlc_plugins": sorted(

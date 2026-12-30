@@ -58,17 +58,51 @@ run(
     libs / "remote.dylib",
 )
 vlc = Path("/Applications/VLC.app/Contents/MacOS")
-for name in ("lib", "plugins"):
-    shutil.copytree(
-        vlc / name,
-        libs / "VLC" / name,
-        symlinks=True,
-        dirs_exist_ok=True,
-        # VLC desktop UI and legacy notifications require Sparkle and Growl.
-        ignore=shutil.ignore_patterns(
-            "*.jar", "libmacosx_plugin.dylib", "libosx_notifications_plugin.dylib"
-        ),
-    )
+source_build = Path(sys.argv[2]).resolve()
+if (source_build / "src/revision.txt").read_text().strip() != (
+    root / "build/target14/vlc-3.0.24/src/revision.txt"
+).read_text().strip():
+    raise SystemExit("Wrong VLC revision")
+if (
+    plistlib.loads((vlc.parent / "Info.plist").read_bytes())[
+        "CFBundleShortVersionString"
+    ]
+    != "3.0.24"
+):
+    raise SystemExit("Expected matching VLC 3.0.24 plugins")
+# Keep excluded files outside the signed bundle for inspection.
+for folder in (libs, resources):
+    for name in (
+        "QtPdf",
+        "QtPdf.framework",
+        "PySide6/Qt/plugins/imageformats/libqpdf.dylib",
+    ):
+        path = folder / name
+        if path.is_symlink() or path.exists():
+            shutil.move(path, stage / ("excluded-" + folder.name + "-" + path.name))
+native = libs / "VLC/lib"
+native.mkdir(parents=True)
+for module, name, major in (("lib", "libvlc", 5), ("src", "libvlccore", 9)):
+    filename = f"{name}.{major}.dylib"
+    shutil.copyfile(source_build / module / ".libs" / filename, native / filename)
+    (native / (name + ".dylib")).symlink_to(filename)
+plugins = libs / "VLC/plugins"
+plugins.mkdir()
+excluded = {"macosx", "osx_notifications", "x264", "x26410b", "x265"}
+origins = {}
+for installed in sorted((vlc / "plugins").glob("lib*_plugin.dylib")):
+    if installed.name[3 : -len("_plugin.dylib")] in excluded:
+        continue
+    built = source_build / "modules/.libs" / installed.name
+    # The minimal build lacks optional crypto support for these modules.
+    local = built.is_file() and installed.name not in {
+        "libadaptive_plugin.dylib", "librtp_plugin.dylib",
+        "libstream_out_rtp_plugin.dylib",
+    }
+    origins[installed.name] = "source" if local else "VLC.app"
+    shutil.copyfile(built if local else installed, plugins / installed.name)
+if not origins or "source" not in origins.values():
+    raise SystemExit("Missing source-built plugins")
 shutil.copytree(
     vlc / "share", resources / "VLCShare", symlinks=True, dirs_exist_ok=True
 )
@@ -117,7 +151,7 @@ if (libs / "liblzma.5.dylib").is_file():
     shutil.move(libs / "liblzma.5.dylib", stage / "unused-liblzma.5.dylib")
     if (resources / "liblzma.5.dylib").is_symlink():
         shutil.move(resources / "liblzma.5.dylib", stage / "unused-lzma-link")
-collect(contents, vlc, libs / "tools/ffmpeg")
+collect(contents, vlc, libs / "tools/ffmpeg", origins)
 run("codesign", "--force", "--deep", "--sign", "-", app)
 run("codesign", "--verify", "--strict", "--deep", app)
 audit(app)
