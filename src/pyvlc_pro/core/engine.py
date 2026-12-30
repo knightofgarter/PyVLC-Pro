@@ -164,11 +164,14 @@ class PlaybackEngine(QObject):
         ):
             self.settings.save_position(self._active.source, self.position())
 
-    def stop(self) -> None:
+    def _prepare_stop(self) -> None:
         self._cancel_retry()
         self.clear_loop()
         self.checkpoint()
         self._generation += 1
+
+    def stop(self) -> None:
+        self._prepare_stop()
         self.backend.stop()
 
     def _reset_attempts(self):
@@ -352,7 +355,9 @@ class PlaybackEngine(QObject):
         return True
 
     def unload(self) -> None:
-        self.stop()
+        self._prepare_stop()
+        # Both adapters stop playback when clearing the source. A separate
+        # stop during an outstanding seek can deadlock Qt 6.9 on macOS.
         self._active = None
         self._pending = 0
         self.setSource(QUrl())

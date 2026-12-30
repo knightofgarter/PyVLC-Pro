@@ -8,11 +8,18 @@
 в /Applications, из корня проекта:
 
 1. `python -m pip install -e '.[vlc]'`
-2. `python -m pip install --target build/packaging pyinstaller==6.22.3 imageio-ffmpeg==0.8.2`
+2. `python -m pip install --target build/packaging pyinstaller==6.22.3`. Установите `python -m pip install --target build/target14/qt PySide6==6.9.3`. Поместите архивы VLC 3.0.24 и FFmpeg 8.1.2 из `macos/upstream.json` в `build/license-sources/verified`, сверьте SHA-256 до распаковки. Распакуйте оба в build/target14. В build/target14/ffmpeg-8.1.2 выполните:
+
+   ```sh
+   export MACOSX_DEPLOYMENT_TARGET=14.0
+   ./configure --disable-autodetect --disable-network --disable-doc --disable-ffplay --disable-ffprobe --disable-debug --disable-encoders --enable-encoder=png,mpeg4,wrapped_avframe --enable-zlib --enable-videotoolbox --disable-gpl --disable-nonfree
+   make -j8 ffmpeg
+   ```
+
+   Вернитесь в корень проекта и подготовьте runtime и licenses по инструкции ниже.
 3. `python macos/freeze.py` выводит путь к новой папке сборки.
-4. `python macos/package.py ПАПКА` добавляет библиотеки, значок, каталог
-   `Contents/Resources/Legal` и локальную подпись. Для Python из домашней
-   директории сразу укажите вторым аргументом путь к чистой libpython (см. ниже).
+4. `PYTHONPATH=build/target14/qt python macos/package.py ПАПКА` добавляет библиотеки, значок, каталог
+   `Contents/Resources/Legal` и локальную подпись. Отчёт `native.json` проверяет минимальную версию arm64 и наличие обязательных зависимостей, но не доступность API на Sonoma.
 5. `python macos/dmg.py ПАПКА` создаёт образ и проверяет его. Ранее
    собранные файлы этой версии нужно предварительно переместить.
 
@@ -26,15 +33,19 @@
 Проверка ищет путь текущего домашнего каталога в обычных файлах, но не
 проверяет содержимое вложенных архивов. Контрольные суммы: `ПАПКА/bundle-sha256.json`.
 
-Для тестовой сборки на CPython 3.12.8 использован архив Python-3.12.8.tar.xz
-с python.org (SHA-256 c909157bb25ec114e5869124cc2a9c4a4d4c1e957ca4ff553f1edc692101154e).
-В распакованных исходниках выполните `./configure --prefix=/opt/pyvlc-runtime --enable-shared --without-ensurepip`,
-затем `make -j6 libpython3.12.dylib`. Установка в систему не нужна.
-Используйте только библиотеку той же версии и архитектуры, что и сборщик.
+Используйте CPython 3.12.8 и python-3.12.8-macos11.pkg с python.org
+(SHA-256 c411b5372d563532f5e6b589af7eb16e95613d61bd5af7bfe78563467130bbff).
+Проверьте `pkgutil --check-signature python-3.12.8-macos11.pkg` (Python Software Foundation),
+затем `pkgutil --expand-full python-3.12.8-macos11.pkg build/target14/runtime`.
+В build/target14/licenses нужны тексты лицензий Qt Base 6.9.3 (GPLv3, LGPLv3),
+PySide 6.9.3 (LGPLv3), OpenSSL 3.0.15 и FFmpeg 7.1.1 (LGPL 2.1).
+Архивы Qt 6.11.1 из старой сборки к этой версии не относятся.
+VLC: отключены только плагины интерфейса macosx и osx_notifications, которым нужны
+Sparkle и Growl. Список vlc-contrib-candidates.json не подтверждает статическую линковку.
 
 Перед релизом проверьте review.json в каталоге Legal, дополните лицензии
 PySide6, Shiboken, Qt и нативных зависимостей. Сверьте плагины и ресурсы
-VLC 3.0.24, FFmpeg 9.0 с внешними кодеками и отдельный FFmpeg 7.1.3
+VLC 3.0.24, FFmpeg 8.1.2 и отдельный FFmpeg 7.1.1
 в Qt Multimedia. Подготовьте соответствующие исходники и инструкции сборки
 для всех компонентов, которым это требуется. Наличие отчёта не означает
 готовность к распространению.

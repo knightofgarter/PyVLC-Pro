@@ -7,10 +7,60 @@ import shutil
 import subprocess
 import sys
 import sysconfig
+import tarfile
 from importlib import metadata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def upstream_notices(dest):
+    inventory = json.loads((ROOT / "macos/upstream.json").read_text())
+    for item in inventory:
+        if "6.11.1" in item["url"] or "ffmpeg-7.1.3" in item["url"]:
+            continue
+        name = item["url"].split("/")[-1]
+        archive = ROOT / "build/license-sources/verified" / name
+        if not archive.exists():
+            item["status"] = "missing"
+            continue
+        if hashlib.sha256(archive.read_bytes()).hexdigest() != item["sha256"]:
+            raise ValueError(f"Unexpected source digest: {name}")
+        count = 0
+        with tarfile.open(archive, "r|xz") as src:
+            for entry in src:
+                path = Path(entry.name)
+                if not entry.isfile() or path.is_absolute() or ".." in path.parts:
+                    continue
+                if not (
+                    path.name.upper().startswith(
+                        ("COPYING", "LICENSE", "NOTICE", "COPYRIGHT")
+                    )
+                    or "LICENSES" in path.parts
+                    or path.name in ("qt_attribution.json", "AUTHORS", "THANKS")
+                ):
+                    continue
+                if not path.name.startswith("COPYING.") and path.suffix.lower() not in (
+                    "",
+                    ".md",
+                    ".txt",
+                    ".lib",
+                    ".json",
+                ):
+                    continue
+                target = (
+                    dest
+                    / "Upstream"
+                    / name.removesuffix(".tar.xz")
+                    / Path(*path.parts[1:])
+                )
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(src.extractfile(entry).read())
+                count += 1
+        item.update(
+            status="source archive only; binary match not certified", notices=count
+        )
+    return [item for item in inventory if "status" in item]
 
 
 def collect(contents, vlc, ffmpeg):
@@ -49,7 +99,6 @@ def collect(contents, vlc, ffmpeg):
         "jaraco.functools",
         "more-itertools",
         "pyinstaller",
-        "imageio-ffmpeg",
     ):
         dist = packaging.get(name) or metadata.distribution(name)
         versions[name] = dist.version
@@ -68,7 +117,37 @@ def collect(contents, vlc, ffmpeg):
             found = True
         if not found:
             missing.append(name)
+    shutil.copyfile(
+        ROOT / "build/target14/runtime/Resources/License.rtf",
+        dest / "Python-distribution.rtf",
+    )
+    shutil.copytree(ROOT / "build/target14/licenses", dest / "Runtime")
+    sources = ROOT / "build/target14/vlc-3.0.24/contrib/src"
+    candidates = {}
+    for sums in sorted(sources.glob("*/SHA512SUMS")):
+        candidates[sums.parent.name] = sums.read_text().splitlines()
+    if not candidates:
+        raise SystemExit("Extract VLC sources first")
+    (dest / "vlc-contrib-candidates.json").write_text(
+        json.dumps(
+            {
+                "scope": "Upstream build recipes only; not evidence of static linkage",
+                "checksums": candidates,
+                "git_recipes": sorted(
+                    f.parent.name
+                    for f in sources.glob("*/rules.mak")
+                    if not (f.parent / "SHA512SUMS").exists()
+                ),
+            },
+            indent=2,
+        )
+    )
     report = {
+        "python_distribution": "Python Software Foundation macOS universal2 3.12.8",
+        "upstream": upstream_notices(dest),
+        "vlc_plugins": sorted(
+            f.name for f in (contents / "Frameworks/VLC/plugins").glob("*.dylib")
+        ),
         "status": "Internal build only; redistribution not cleared",
         "selected_components": versions,
         "no_license_file_in_metadata": missing,

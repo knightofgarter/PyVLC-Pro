@@ -30,6 +30,10 @@ class VlcBackend(QObject):
             raise RuntimeError("Requires VLC 3")
         # The application selects sidecars itself; VLC would add the same ASS twice.
         options = ["--no-video-title-show", "--no-sub-autodetect-file"]
+        if sys.platform == "darwin":
+            # Software frame threads can outlive VLC's picture pool on stop.
+            # Use FFmpeg's own buffers; VideoToolbox keeps its hardware path.
+            options.append("--no-avcodec-dr")
         if parent.settings.integer("sound/normalize", 0) == 1:
             options.append("--audio-filter=normvol")
         self.instance = vlc.Instance(*options)

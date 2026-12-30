@@ -35,14 +35,38 @@ def check(base):
                 "-t",
                 "30",
                 "-c:v",
-                "libx264",
-                "-preset",
-                "ultrafast",
+                "mpeg4",
                 first,
             ],
             check=True,
             timeout=30,
         )
+        frame = subprocess.check_output(
+            [
+                base / "tools/ffmpeg",
+                "-nostdin",
+                "-loglevel",
+                "error",
+                "-protocol_whitelist",
+                "file,pipe",
+                "-ss",
+                "3",
+                "-i",
+                first,
+                "-frames:v",
+                "1",
+                "-vf",
+                "scale=224:126:force_original_aspect_ratio=decrease",
+                "-f",
+                "image2pipe",
+                "-vcodec",
+                "png",
+                "pipe:1",
+            ],
+            timeout=15,
+        )
+        image = QImage.fromData(frame)
+        assert (image.width(), image.height()) == (224, 126)
         w = MainWindow()
         app.window = w
         remote = Remote(w)

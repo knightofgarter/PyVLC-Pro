@@ -12,7 +12,9 @@ stage = Path(tempfile.mkdtemp(prefix="freeze-", dir=root / "build"))
 print(stage, flush=True)
 env = dict(
     os.environ,
-    PYTHONPATH=str(root / "build/packaging"),
+    PYTHONPATH=os.pathsep.join(
+        map(str, [root / "build/target14/qt", root / "build/packaging"])
+    ),
     PYINSTALLER_CONFIG_DIR=str(root / "build/cache"),
 )
 subprocess.run(
@@ -44,6 +46,8 @@ subprocess.run(
         "tkinter",
         "--exclude-module",
         "yt_dlp",
+        "--exclude-module",
+        "readline",
         "--log-level",
         "WARN",
         "macos/entry.py",
