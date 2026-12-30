@@ -1,0 +1,64 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pyvlc-pro"
+version = "1.0.0"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+description = "Professional Media Player on Python"
+requires-python = ">=3.12"
+dependencies = [
+    "keyring>=25,<26; sys_platform == 'darwin'",
+    "defusedxml>=0.7.1",
+    "PySide6>=6.6.0",
+    "pysubs2>=1.9,<2",
+]
+
+[project.optional-dependencies]
+vlc = ["python-vlc>=3.0.20123,<4"]
+dev = [
+    "types-defusedxml",
+    "pytest>=8.0",
+    "pytest-asyncio>=0.24.0",
+    "pytest-cov>=4.0",
+    "black>=24.0",
+    "isort>=5.0",
+    "mypy>=1.0",
+]
+
+[project.gui-scripts]
+pyvlc-pro = "pyvlc_pro.app.main.main:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.black]
+line-length = 88
+target-version = ["py312"]
+
+[tool.isort]
+profile = "black"
+line_length = 88
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+include-package-data = false
+packages = [
+    "pyvlc_pro",
+    "pyvlc_pro.app",
+    "pyvlc_pro.app.main",
+    "pyvlc_pro.core",
+    "pyvlc_pro.ui",
+]
+
+[tool.setuptools.package-data]
+"pyvlc_pro.ui" = ["tmdb.svg"]
